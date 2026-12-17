@@ -1,147 +1,89 @@
 using System;
+using System.Diagnostics;
 using System.Globalization;
-using System.Windows.Forms;
+using System.IO;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Forms;
 
 namespace FanPlugin.Test
 {
     public partial class Form1 : Form
     {
-        private FanPlugin.Wrapper.Fan fan;
-        private FanPlugin.Wrapper.FanV3 fanV3;
-        private FanPlugin.Wrapper.Fan20320 fan20320;
-        private FanPlugin.Wrapper.FanHttp fanHttp;
-        private bool fanHttpBusy;
+        private readonly SettingsStore store;
+        private readonly TesterSettings settings;
+        private readonly BoundedLog log = new BoundedLog();
+        private readonly SemaphoreSlim[] gates = { new SemaphoreSlim(1), new SemaphoreSlim(1), new SemaphoreSlim(1), new SemaphoreSlim(1) };
+        private readonly object[] devices = new object[4];
 
-        public Form1()
+        public Form1() : this(null) { }
+        public Form1(string settingsPath)
         {
+            store = new SettingsStore(settingsPath);
+            settings = store.Load();
             InitializeComponent();
+            LoadTab(0); LoadTab(1); LoadTab(2); LoadTab(3);
+            tabs.SelectedIndex = settings.SelectedTab;
+            FormClosing += (s, e) => SaveAll();
+            tabs.SelectedIndexChanged += (s, e) => { settings.SelectedTab = tabs.SelectedIndex; SaveAll(); };
+            Shown += (s, e) => { };
         }
 
-        private bool ApplySettings(string model, TextBox ip, TextBox port, TextBox connectTimeout, TextBox socketTimeout, Action<string, int, int, int> apply)
+        private TextBox[][] Fields { get { return new[] { new[] {txtV2Ip,txtV2Port,txtV2ConnectTimeout,txtV2SocketTimeout,textBox1}, new[] {txtV3Ip,txtV3Port,txtV3ConnectTimeout,txtV3SocketTimeout,textBox3}, new[] {txt20320Ip,txt20320Port,txt20320ConnectTimeout,txt20320SocketTimeout,txt20320VideoId}, new[] {txtFanHttpIp,txtFanHttpPort,txtFanHttpConnectTimeout,txtFanHttpSocketTimeout,txtFanHttpVideoId} }; } }
+        private void LoadTab(int i) { var s=settings.Tabs[i]; var f=Fields[i]; f[0].Text=s.Ip; f[1].Text=s.Port.ToString(CultureInfo.InvariantCulture); f[2].Text=s.ConnectTimeoutMs.ToString(CultureInfo.InvariantCulture); f[3].Text=s.SocketTimeoutMs.ToString(CultureInfo.InvariantCulture); f[4].Text=s.VideoId; }
+        private void CaptureSettings()
         {
-            int parsedPort;
-            int parsedConnectTimeout;
-            int parsedSocketTimeout;
-            if (!int.TryParse(port.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedPort) || parsedPort <= 0 || parsedPort > 65535)
-                return LogInputError(model + " Server Port must be a positive number from 1 to 65535.");
-            if (!int.TryParse(connectTimeout.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedConnectTimeout) || parsedConnectTimeout <= 0)
-                return LogInputError(model + " Connect Timeout ms must be a positive integer.");
-            if (!int.TryParse(socketTimeout.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedSocketTimeout) || parsedSocketTimeout <= 0)
-                return LogInputError(model + " Socket Timeout ms must be a positive integer.");
-            if (string.IsNullOrWhiteSpace(ip.Text))
-                return LogInputError(model + " Server IP is required.");
-
-            apply(ip.Text.Trim(), parsedPort, parsedConnectTimeout, parsedSocketTimeout);
-            return true;
+            for(int i=0;i<4;i++){var f=Fields[i]; var s=settings.Tabs[i]; s.Ip=f[0].Text.Trim(); int n; if(int.TryParse(f[1].Text,out n))s.Port=n; if(int.TryParse(f[2].Text,out n))s.ConnectTimeoutMs=n; if(int.TryParse(f[3].Text,out n))s.SocketTimeoutMs=n; s.VideoId=f[4].Text;}
         }
-
-        private bool LogInputError(string message)
+        private void SaveAll(){CaptureSettings(); try{store.Save(settings);}catch(Exception ex){if(!IsDisposed) AppendLog("Settings save failed: "+ex.Message);}}
+        private void AppendLog(string text)
         {
-            AppendLog("Invalid configuration: " + message);
-            return false;
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired) { try { BeginInvoke(new Action<string>(AppendLog), text); } catch { } return; }
+            log.Add(text); tbLog.Text=log.Text; tbLog.SelectionStart=tbLog.TextLength; tbLog.ScrollToCaret();
         }
-
-        private void AppendLog(string message)
+        private void Run(int tab, string action, Func<object,string> op)
         {
-            if (tbLog.TextLength > 0)
-                tbLog.AppendText(Environment.NewLine);
-            tbLog.AppendText(message);
-        }
-
-        private void RunV2(Func<FanPlugin.Wrapper.Fan, string> operation)
-        {
-            try
+            var f=Fields[tab]; var ip=f[0].Text.Trim(); int port,connect,socket;
+            if(!SettingsStore.IsIPv4(ip)||!int.TryParse(f[1].Text,out port)||port<1||port>65535||!int.TryParse(f[2].Text,out connect)||connect<1||!int.TryParse(f[3].Text,out socket)||socket<1){AppendLog(DateTime.Now.ToString("o")+" | "+tabs.TabPages[tab].Text+" | Invalid configuration");return;}
+            var tabName=tabs.TabPages[tab].Text; var endpoint="http://"+ip+":"+port; var timer=Stopwatch.StartNew(); AppendLog(DateTime.Now.ToString("o")+" | "+tabName+" | "+endpoint+" | "+action+" | started");
+            Task.Run(() =>
             {
-                if (!ApplySettings("Fan V2", txtV2Ip, txtV2Port, txtV2ConnectTimeout, txtV2SocketTimeout,
-                    (ip, port, connect, socket) => { if (fan == null) fan = new FanPlugin.Wrapper.Fan(); fan.ServerIp = ip; fan.ServerPort = port; fan.ConnectTimeoutMs = connect; fan.SocketTimeoutMs = socket; })) return;
-                AppendLog(operation(fan));
-            }
-            catch (Exception ex) { AppendLog("Fan V2 operation failed: " + ex.Message); }
+                gates[tab].Wait();
+                string result; string status="OK";
+                try {
+                    if(devices[tab]==null) devices[tab]=tab==0?(object)new FanPlugin.Wrapper.Fan():tab==1?(object)new FanPlugin.Wrapper.FanV3():tab==2?(object)new FanPlugin.Wrapper.Fan20320():new FanPlugin.Wrapper.FanHttp();
+                    dynamic fan=devices[tab]; fan.ServerIp=ip; fan.ServerPort=port; fan.ConnectTimeoutMs=connect; fan.SocketTimeoutMs=socket;
+                    result=op(fan);
+                } catch(Exception ex){status="FAILED";result=ex.Message;} finally{gates[tab].Release();}
+                timer.Stop(); AppendLog(DateTime.Now.ToString("o")+" | "+tabName+" | "+endpoint+" | "+action+" | "+status+": "+result+" | "+timer.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)+" ms");
+            });
         }
-
-        private void RunV3(Func<FanPlugin.Wrapper.FanV3, string> operation)
+        private void button1_Click(object s,EventArgs e){var id=textBox1.Text;Run(0,"Play video",f=>((FanPlugin.Wrapper.Fan)f).playVideoWithId(id));}
+        private void button2_Click(object s,EventArgs e){Run(0,"Single video mode",f=>((FanPlugin.Wrapper.Fan)f).selectSingleVideoPlaybackMode());}
+        private void button3_Click(object s,EventArgs e){Run(0,"Get file list",f=>((FanPlugin.Wrapper.Fan)f).getFileListFromFan());}
+        private void button4_Click(object s,EventArgs e){Run(0,"Play last video",f=>((FanPlugin.Wrapper.Fan)f).playLastFromFan());}
+        private void button5_Click(object s,EventArgs e){Run(0,"Play old video",f=>((FanPlugin.Wrapper.Fan)f).playOldFromFan());}
+        private void button6_Click(object s,EventArgs e){Run(0,"Loop video mode",f=>((FanPlugin.Wrapper.Fan)f).selectLoopVideoPlaybackMode());}
+        private void button9_Click(object s,EventArgs e){var id=textBox3.Text;Run(1,"Play video",f=>((FanPlugin.Wrapper.FanV3)f).playVideoWithId(id));}
+        private void button12_Click(object s,EventArgs e){Run(1,"Get file list",f=>((FanPlugin.Wrapper.FanV3)f).getFileListFromFan());}
+        private void button11_Click(object s,EventArgs e){Run(1,"Play last video",f=>((FanPlugin.Wrapper.FanV3)f).playLastFromFan());}
+        private void button8_Click(object s,EventArgs e){Run(1,"Power on",f=>((FanPlugin.Wrapper.FanV3)f).sendPowerOn());}
+        private void button7_Click(object s,EventArgs e){Run(1,"Power off",f=>((FanPlugin.Wrapper.FanV3)f).sendPowerOff());}
+        private void button10_Click(object s,EventArgs e){Run(1,"Play old video",f=>((FanPlugin.Wrapper.FanV3)f).playOldFromFan());}
+        private void buttonFan20320Play_Click(object s,EventArgs e){var id=txt20320VideoId.Text;Run(2,"Play video",f=>((FanPlugin.Wrapper.Fan20320)f).playVideoWithId(id));}
+        private void buttonFanHttpFileList_Click(object s,EventArgs e){Run(3,"Get file list",f=>((FanPlugin.Wrapper.FanHttp)f).getFileListFromFan());}
+        private void buttonFanHttpStatus_Click(object s,EventArgs e){Run(3,"Get playback status",f=>((FanPlugin.Wrapper.FanHttp)f).getPlaybackStatus());}
+        private void buttonFanHttpPlay_Click(object s,EventArgs e){var id=txtFanHttpVideoId.Text;Run(3,"Play video",f=>((FanPlugin.Wrapper.FanHttp)f).playVideoWithId(id));}
+        private void buttonCopyConfig_Click(object s,EventArgs e)
         {
-            try
-            {
-                if (!ApplySettings("Fan V3", txtV3Ip, txtV3Port, txtV3ConnectTimeout, txtV3SocketTimeout,
-                    (ip, port, connect, socket) => { if (fanV3 == null) fanV3 = new FanPlugin.Wrapper.FanV3(); fanV3.ServerIp = ip; fanV3.ServerPort = port; fanV3.ConnectTimeoutMs = connect; fanV3.SocketTimeoutMs = socket; })) return;
-                AppendLog(operation(fanV3));
-            }
-            catch (Exception ex) { AppendLog("Fan V3 operation failed: " + ex.Message); }
+            var i=tabs.SelectedIndex; var f=Fields[i];
+            try { Clipboard.SetText(PupScriptExporter.Export(i,f[0].Text.Trim(),f[1].Text,f[2].Text,f[3].Text)); AppendLog("PupScript configuration copied."); }
+            catch(Exception ex){AppendLog("Configuration export failed: "+ex.Message);}
         }
-
-        private void button1_Click(object sender, EventArgs e) { RunV2(f => f.playVideoWithId(textBox1.Text)); }
-        private void button2_Click(object sender, EventArgs e) { RunV2(f => f.selectSingleVideoPlaybackMode()); }
-        private void button3_Click(object sender, EventArgs e) { RunV2(f => f.getFileListFromFan()); }
-        private void button4_Click(object sender, EventArgs e) { RunV2(f => f.playLastFromFan()); }
-        private void button5_Click(object sender, EventArgs e) { RunV2(f => f.playOldFromFan()); }
-        private void button6_Click(object sender, EventArgs e) { RunV2(f => f.selectLoopVideoPlaybackMode()); }
-        private void button9_Click(object sender, EventArgs e) { RunV3(f => f.playVideoWithId(textBox3.Text)); }
-        private void button12_Click(object sender, EventArgs e) { RunV3(f => f.getFileListFromFan()); }
-        private void button11_Click(object sender, EventArgs e) { RunV3(f => f.playLastFromFan()); }
-        private void button8_Click(object sender, EventArgs e) { RunV3(f => f.sendPowerOn()); }
-        private void button7_Click(object sender, EventArgs e) { RunV3(f => f.sendPowerOff()); }
-        private void button10_Click(object sender, EventArgs e) { RunV3(f => f.playOldFromFan()); }
-
-        private void buttonFan20320Play_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                if (!ApplySettings("Fan20320", txt20320Ip, txt20320Port, txt20320ConnectTimeout, txt20320SocketTimeout,
-                    (ip, port, connect, socket) => { if (fan20320 == null) fan20320 = new FanPlugin.Wrapper.Fan20320(); fan20320.ServerIp = ip; fan20320.ServerPort = port; fan20320.ConnectTimeoutMs = connect; fan20320.SocketTimeoutMs = socket; })) return;
-                AppendLog(fan20320.playVideoWithId(txt20320VideoId.Text));
-            }
-            catch (Exception ex) { AppendLog("Fan20320 operation failed: " + ex.Message); }
-        }
-
-        private async Task RunFanHttp(string action, Func<FanPlugin.Wrapper.FanHttp, string> operation)
-        {
-            if (fanHttpBusy || IsDisposed || Disposing) return;
-            string endpoint = string.Empty;
-            try
-            {
-                if (!ApplySettings("FanHttp", txtFanHttpIp, txtFanHttpPort, txtFanHttpConnectTimeout, txtFanHttpSocketTimeout,
-                    (ip, port, connect, socket) =>
-                    {
-                        if (fanHttp == null) fanHttp = new FanPlugin.Wrapper.FanHttp();
-                        fanHttp.ServerIp = ip; fanHttp.ServerPort = port; fanHttp.ConnectTimeoutMs = connect; fanHttp.SocketTimeoutMs = socket;
-                    })) return;
-
-                endpoint = "http://" + txtFanHttpIp.Text.Trim() + ":" + txtFanHttpPort.Text.Trim();
-                fanHttpBusy = true;
-                tabFanHttp.Enabled = false;
-                AppendLog("FanHttp " + action + " started (" + endpoint + ").");
-                string result = await Task.Run(() => operation(fanHttp));
-                if (IsDisposed || Disposing) return;
-                AppendLog("FanHttp " + action + " completed (" + endpoint + "): " + result);
-            }
-            catch (Exception ex)
-            {
-                if (!IsDisposed && !Disposing)
-                    AppendLog("FanHttp " + action + " failed (" + endpoint + "): " + ex.Message);
-            }
-            finally
-            {
-                if (!IsDisposed && !Disposing)
-                {
-                    tabFanHttp.Enabled = true;
-                    fanHttpBusy = false;
-                }
-            }
-        }
-
-        private async void buttonFanHttpFileList_Click(object sender, EventArgs e) { await RunFanHttp("Get file list", f => f.getFileListFromFan()); }
-        private async void buttonFanHttpStatus_Click(object sender, EventArgs e) { await RunFanHttp("Get playback status", f => f.getPlaybackStatus()); }
-        private async void buttonFanHttpPlay_Click(object sender, EventArgs e)
-        {
-            int id;
-            if (!int.TryParse(txtFanHttpVideoId.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out id) || id < 0 || id > 99)
-            {
-                LogInputError("FanHttp Video ID must be an integer from 0 to 99.");
-                return;
-            }
-            await RunFanHttp("Play video", f => f.playVideoWithId(id.ToString(CultureInfo.InvariantCulture)));
-        }
+        private void buttonClearLog_Click(object s,EventArgs e){log.Clear();tbLog.Clear();}
+        private void buttonSaveLog_Click(object s,EventArgs e){using(var d=new SaveFileDialog{Filter="Text files (*.txt)|*.txt|All files (*.*)|*.*",FileName="FanPlugin.Test.log"})if(d.ShowDialog(this)==DialogResult.OK)File.WriteAllText(d.FileName,log.Text,new UTF8Encoding(false));}
+        private void buttonResetDefaults_Click(object s,EventArgs e){var i=tabs.SelectedIndex; settings.Tabs[i]=new TesterSettings().Tabs[i]; LoadTab(i); SaveAll();}
     }
 }

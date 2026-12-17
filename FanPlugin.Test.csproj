@@ -8,6 +8,7 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>FanPlugin.Test</RootNamespace>
     <AssemblyName>FanPlugin.Test</AssemblyName>
+    <Version>1.5.0</Version>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
@@ -71,6 +72,7 @@
       <DependentUpon>Form1.cs</DependentUpon>
     </Compile>
     <Compile Include="Program.cs" />
+    <Compile Include="TesterFeatures.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Form1.resx">
       <DependentUpon>Form1.cs</DependentUpon>
