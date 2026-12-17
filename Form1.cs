@@ -1,7 +1,6 @@
 using System;
 using System.Globalization;
 using System.Windows.Forms;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace FanPlugin.Test
@@ -12,7 +11,7 @@ namespace FanPlugin.Test
         private FanPlugin.Wrapper.FanV3 fanV3;
         private FanPlugin.Wrapper.Fan20320 fan20320;
         private FanPlugin.Wrapper.FanHttp fanHttp;
-        private readonly SemaphoreSlim fanHttpActions = new SemaphoreSlim(1, 1);
+        private bool fanHttpBusy;
 
         public Form1()
         {
@@ -98,15 +97,8 @@ namespace FanPlugin.Test
 
         private async Task RunFanHttp(string action, Func<FanPlugin.Wrapper.FanHttp, string> operation)
         {
-            int videoId = 0;
-            if (action == "Play video" &&
-                (!int.TryParse(txtFanHttpVideoId.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out videoId) || videoId < 0 || videoId > 99))
-            {
-                LogInputError("FanHttp Video ID must be an integer from 0 to 99.");
-                return;
-            }
-            await fanHttpActions.WaitAsync();
-            string endpoint = "http://" + txtFanHttpIp.Text.Trim() + ":" + txtFanHttpPort.Text.Trim();
+            if (fanHttpBusy || IsDisposed || Disposing) return;
+            string endpoint = string.Empty;
             try
             {
                 if (!ApplySettings("FanHttp", txtFanHttpIp, txtFanHttpPort, txtFanHttpConnectTimeout, txtFanHttpSocketTimeout,
@@ -117,12 +109,26 @@ namespace FanPlugin.Test
                     })) return;
 
                 endpoint = "http://" + txtFanHttpIp.Text.Trim() + ":" + txtFanHttpPort.Text.Trim();
+                fanHttpBusy = true;
+                tabFanHttp.Enabled = false;
                 AppendLog("FanHttp " + action + " started (" + endpoint + ").");
                 string result = await Task.Run(() => operation(fanHttp));
+                if (IsDisposed || Disposing) return;
                 AppendLog("FanHttp " + action + " completed (" + endpoint + "): " + result);
             }
-            catch (Exception ex) { AppendLog("FanHttp " + action + " failed (" + endpoint + "): " + ex.Message); }
-            finally { fanHttpActions.Release(); }
+            catch (Exception ex)
+            {
+                if (!IsDisposed && !Disposing)
+                    AppendLog("FanHttp " + action + " failed (" + endpoint + "): " + ex.Message);
+            }
+            finally
+            {
+                if (!IsDisposed && !Disposing)
+                {
+                    tabFanHttp.Enabled = true;
+                    fanHttpBusy = false;
+                }
+            }
         }
 
         private async void buttonFanHttpFileList_Click(object sender, EventArgs e) { await RunFanHttp("Get file list", f => f.getFileListFromFan()); }
@@ -130,8 +136,12 @@ namespace FanPlugin.Test
         private async void buttonFanHttpPlay_Click(object sender, EventArgs e)
         {
             int id;
-            if (!int.TryParse(txtFanHttpVideoId.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out id)) id = -1;
-            await RunFanHttp("Play video", f => f.playVideoWithId(id.ToString("D6", CultureInfo.InvariantCulture)));
+            if (!int.TryParse(txtFanHttpVideoId.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out id) || id < 0 || id > 99)
+            {
+                LogInputError("FanHttp Video ID must be an integer from 0 to 99.");
+                return;
+            }
+            await RunFanHttp("Play video", f => f.playVideoWithId(id.ToString(CultureInfo.InvariantCulture)));
         }
     }
 }

@@ -49,7 +49,7 @@ namespace FanPlugin.Test
             this.tabV2.Controls.Add(CreateSettingsPanel("Fan V2 settings", txtV2Ip, txtV2Port, txtV2ConnectTimeout, txtV2SocketTimeout));
             this.tabV3.Controls.Add(CreateSettingsPanel("Fan V3 settings", txtV3Ip, txtV3Port, txtV3ConnectTimeout, txtV3SocketTimeout));
             this.tab20320.Controls.Add(CreateSettingsPanel("Fan20320 settings", txt20320Ip, txt20320Port, txt20320ConnectTimeout, txt20320SocketTimeout));
-            this.tabFanHttp.Controls.Add(CreateFanHttpSettingsPanel());
+            this.tabFanHttp.Controls.Add(CreateSettingsPanel("FanHttp settings", txtFanHttpIp, txtFanHttpPort, txtFanHttpConnectTimeout, txtFanHttpSocketTimeout));
 
             AddButton(this.tabV2, "Set Video on Fan", 15, 105, this.button1_Click);
             AddLabel(this.tabV2, "Video ID", 15, 80);
@@ -100,17 +100,6 @@ namespace FanPlugin.Test
             this.ResumeLayout(false); this.PerformLayout();
         }
 
-        private System.Windows.Forms.Panel CreateFanHttpSettingsPanel()
-        {
-            var panel = new System.Windows.Forms.Panel(); panel.Location = new System.Drawing.Point(5, 5); panel.Size = new System.Drawing.Size(560, 65);
-            var group = new System.Windows.Forms.GroupBox(); group.Text = "FanHttp settings"; group.Dock = System.Windows.Forms.DockStyle.Fill; panel.Controls.Add(group);
-            AddConfig(group, "Server IP", txtFanHttpIp, 12);
-            AddConfig(group, "Server Port", txtFanHttpPort, 150);
-            AddConfig(group, "Connect Timeout ms", txtFanHttpConnectTimeout, 288);
-            AddConfig(group, "Socket Timeout ms", txtFanHttpSocketTimeout, 425);
-            return panel;
-        }
-
         private System.Windows.Forms.TextBox NewSetting(string name, string value)
         {
             var box = new System.Windows.Forms.TextBox(); box.Name = name; box.Text = value; box.Size = new System.Drawing.Size(115, 20); return box;
@@ -118,9 +107,9 @@ namespace FanPlugin.Test
 
         private System.Windows.Forms.Panel CreateSettingsPanel(string title, System.Windows.Forms.TextBox ip, System.Windows.Forms.TextBox port, System.Windows.Forms.TextBox connect, System.Windows.Forms.TextBox socket)
         {
-            var panel = new System.Windows.Forms.Panel(); panel.Location = new System.Drawing.Point(5, 5); panel.Size = new System.Drawing.Size(745, 65);
+            var panel = new System.Windows.Forms.Panel(); panel.Location = new System.Drawing.Point(5, 5); panel.Size = new System.Drawing.Size(560, 65);
             var group = new System.Windows.Forms.GroupBox(); group.Text = title; group.Dock = System.Windows.Forms.DockStyle.Fill; panel.Controls.Add(group);
-            AddConfig(group, "Server IP", ip, 12); AddConfig(group, "Server Port", port, 195); AddConfig(group, "Connect Timeout ms", connect, 360); AddConfig(group, "Socket Timeout ms", socket, 550);
+            AddConfig(group, "Server IP", ip, 12); AddConfig(group, "Server Port", port, 150); AddConfig(group, "Connect Timeout ms", connect, 288); AddConfig(group, "Socket Timeout ms", socket, 425);
             return panel;
         }
 
