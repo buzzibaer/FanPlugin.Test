@@ -89,19 +89,21 @@ namespace FanPlugin.Test
             AddButton(this.tabFanHttp, "Get Playback Status", 175, 115, this.buttonFanHttpStatus_Click);
             AddButton(this.tabFanHttp, "Play Video", 335, 115, this.buttonFanHttpPlay_Click);
 
-            this.labelLog.AutoSize = true; this.labelLog.Location = new System.Drawing.Point(12, 298); this.labelLog.Text = "Log output";
-            this.buttonCopyConfig.Text = "Copy PupScript Configuration"; this.buttonCopyConfig.Location = new System.Drawing.Point(12, 268); this.buttonCopyConfig.Size = new System.Drawing.Size(205, 25); this.buttonCopyConfig.Click += this.buttonCopyConfig_Click;
-            this.buttonResetDefaults.Text = "Reset Defaults"; this.buttonResetDefaults.Location = new System.Drawing.Point(222, 268); this.buttonResetDefaults.Size = new System.Drawing.Size(115, 25); this.buttonResetDefaults.Click += this.buttonResetDefaults_Click;
-            this.buttonClearLog.Text = "Clear Log"; this.buttonClearLog.Location = new System.Drawing.Point(570, 294); this.buttonClearLog.Size = new System.Drawing.Size(90, 23); this.buttonClearLog.Click += this.buttonClearLog_Click;
-            this.buttonSaveLog.Text = "Save Log"; this.buttonSaveLog.Location = new System.Drawing.Point(665, 294); this.buttonSaveLog.Size = new System.Drawing.Size(90, 23); this.buttonSaveLog.Click += this.buttonSaveLog_Click;
-            this.tbLog.Location = new System.Drawing.Point(15, 318); this.tbLog.Multiline = true; this.tbLog.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.buttonCopyConfig.Text = "Copy PupScript Configuration"; this.buttonCopyConfig.Location = new System.Drawing.Point(12, 292); this.buttonCopyConfig.Size = new System.Drawing.Size(205, 25); this.buttonCopyConfig.Click += this.buttonCopyConfig_Click;
+            this.buttonResetDefaults.Text = "Reset Defaults"; this.buttonResetDefaults.Location = new System.Drawing.Point(225, 292); this.buttonResetDefaults.Size = new System.Drawing.Size(115, 25); this.buttonResetDefaults.Click += this.buttonResetDefaults_Click;
+            this.labelLog.AutoSize = true; this.labelLog.Location = new System.Drawing.Point(12, 329); this.labelLog.Text = "Log output";
+            this.buttonCopyLog.Text = "Copy Log"; this.buttonCopyLog.Location = new System.Drawing.Point(513, 324); this.buttonCopyLog.Size = new System.Drawing.Size(85, 25); this.buttonCopyLog.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right; this.buttonCopyLog.Click += this.buttonCopyLog_Click;
+            this.buttonClearLog.Text = "Clear Log"; this.buttonClearLog.Location = new System.Drawing.Point(603, 324); this.buttonClearLog.Size = new System.Drawing.Size(85, 25); this.buttonClearLog.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right; this.buttonClearLog.Click += this.buttonClearLog_Click;
+            this.buttonSaveLog.Text = "Save Log"; this.buttonSaveLog.Location = new System.Drawing.Point(693, 324); this.buttonSaveLog.Size = new System.Drawing.Size(85, 25); this.buttonSaveLog.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right; this.buttonSaveLog.Click += this.buttonSaveLog_Click;
+            this.tbLog.Location = new System.Drawing.Point(15, 354); this.tbLog.Multiline = true; this.tbLog.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.tbLog.ReadOnly = true;
             this.tbLog.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
-            this.tbLog.Size = new System.Drawing.Size(760, 220);
+            this.tbLog.Size = new System.Drawing.Size(760, 180);
             this.ClientSize = new System.Drawing.Size(790, 550);
             this.Controls.Add(this.tbLog); this.Controls.Add(this.labelLog); this.Controls.Add(this.tabs);
-            this.Controls.Add(this.buttonCopyConfig); this.Controls.Add(this.buttonResetDefaults); this.Controls.Add(this.buttonClearLog); this.Controls.Add(this.buttonSaveLog);
-            this.MinimumSize = new System.Drawing.Size(600, 450);
+            this.Controls.Add(this.buttonCopyConfig); this.Controls.Add(this.buttonResetDefaults);
+            this.Controls.Add(this.buttonCopyLog); this.Controls.Add(this.buttonClearLog); this.Controls.Add(this.buttonSaveLog);
+            this.MinimumSize = new System.Drawing.Size(600, 480);
             this.Name = "Form1"; this.Text = "Fan Test App";
             this.ResumeLayout(false); this.PerformLayout();
         }
@@ -135,17 +137,13 @@ namespace FanPlugin.Test
             var button = new System.Windows.Forms.Button(); button.Text = text; button.Location = new System.Drawing.Point(x, y); button.Size = new System.Drawing.Size(150, 25); button.Click += handler; parent.Controls.Add(button);
         }
 
-        private void radioActionV2Single(object sender, System.EventArgs e) { Run(0, "Single video mode", f => ((FanPlugin.Wrapper.Fan)f).selectSingleVideoPlaybackMode()); }
-        private void radioActionV2Loop(object sender, System.EventArgs e) { Run(0, "Loop video mode", f => ((FanPlugin.Wrapper.Fan)f).selectLoopVideoPlaybackMode()); }
-        private void radioActionV3Single(object sender, System.EventArgs e) { Run(1, "Single video mode", f => ((FanPlugin.Wrapper.FanV3)f).selectSingleVideoPlaybackMode()); }
-        private void radioActionV3Loop(object sender, System.EventArgs e) { Run(1, "Loop video mode", f => ((FanPlugin.Wrapper.FanV3)f).selectLoopVideoPlaybackMode()); }
-
         private System.Windows.Forms.TabControl tabs;
         private System.Windows.Forms.TabPage tabV2, tabV3, tab20320, tabFanHttp;
         private System.Windows.Forms.TextBox tbLog, textBox1, textBox3, txt20320VideoId;
         private System.Windows.Forms.Label labelLog;
         private System.Windows.Forms.Button buttonCopyConfig = new System.Windows.Forms.Button();
         private System.Windows.Forms.Button buttonResetDefaults = new System.Windows.Forms.Button();
+        private System.Windows.Forms.Button buttonCopyLog = new System.Windows.Forms.Button();
         private System.Windows.Forms.Button buttonClearLog = new System.Windows.Forms.Button();
         private System.Windows.Forms.Button buttonSaveLog = new System.Windows.Forms.Button();
         private System.Windows.Forms.TextBox txtV2Ip, txtV2Port, txtV2ConnectTimeout, txtV2SocketTimeout;

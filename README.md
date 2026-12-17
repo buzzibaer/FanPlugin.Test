@@ -17,9 +17,9 @@ You need Windows with .NET Framework 4.7.2 or later, a Wi-Fi adapter and a video
 2. Connect your PC to the fan's Wi-Fi and close the manufacturer's phone app. Windows may show **No Internet** on this connection.
 3. Choose a [tab](#choosing-a-tab) and leave its default settings in place for the first attempt. Request the file list if the tab offers that button.
 4. Choose a clip different from the one playing. Enter its **Video ID** and click **Set Video on Fan** or **Play Video**.
-5. **Watch the fan.** If the expected clip appears, record the tab, IP, port and ID. If it doesn't, check **Log output** and the [troubleshooting guide](#troubleshooting).
+5. **Watch the fan.** If the expected clip appears, use **Copy PupScript Configuration** to [configure your cabinet](#virtual-pinball-integration). If it doesn't, check **Log output** and the [troubleshooting guide](#troubleshooting).
 
-![FanPlugin.Test 1.4.0 with FanHttp selected, video ID 5 and the shared log below the controls](docmedia/fan-http.png)
+![FanPlugin.Test 1.5.0 with FanHttp selected, video ID 5 and the shared log below the controls](docmedia/fan-http.png)
 
 ## Choosing a tab
 
@@ -85,13 +85,17 @@ If `000005.bin` is on the card, enter `5` and click **Play Video**. The tester f
 
 ## Network settings
 
-Each tab has its own settings. **Server IP** is the fan's address, typically `192.168.4.1`. Enter a port from `1` to `65535`. **Connect Timeout ms** and **Socket Timeout ms** both default to `3000`; the tester requires positive values.
+Each tab has its own settings. **Server IP** is the fan's IPv4 address, typically `192.168.4.1`. Enter a port from `1` to `65535`. **Connect Timeout ms** and **Socket Timeout ms** both default to `3000`; the tester requires positive values.
+
+The tester remembers the selected tab and each tab's valid address, port, timeouts and video ID in `%LOCALAPPDATA%\FanPlugin.Test\settings.xml`. **Reset Defaults** restores only the selected tab. Changing these settings does not reconfigure the fan itself.
 
 If joining the fan's Wi-Fi interrupts internet access, see the [dedicated adapter and static IP guide](https://github.com/buzzibaer/FanPlugin.Wrapper#configuring-the-fan-to-static-ip).
 
 ## Troubleshooting
 
-All tabs append to the same **Log output**. FanHttp includes the action and endpoint in its log. For other tabs, record those details separately. A successful send alone cannot confirm which video appeared.
+Commands run in the background. While a command runs, its tab's controls are disabled to prevent duplicate requests. All four tabs share **Log output**. Check the timestamp, tab, target address, action, result and elapsed time. A successful send alone cannot confirm which video appeared.
+
+Use **Clear Log** before reproducing a problem, then **Copy Log** or **Save Log** to keep the results. The log drops older entries as it fills up. Review filenames and device details before sharing.
 
 | What you see | What to check |
 |---|---|
@@ -121,13 +125,13 @@ Relevant log lines:
 
 ## Virtual Pinball integration
 
-Use the working tab to set `FAN_HARDWARE_VERSION` in `pupscript_js.pup`:
+On the working tab, click **Copy PupScript Configuration**. Back up `pupscript_js.pup`, then replace the five configuration variables at the top with the copied lines. Keep your table's video IDs and event mappings in the script. The hardware selector follows this mapping:
 
 | Fan V2 | Fan V3 | Fan20320 | FanHttp |
 |---|---|---|---|
 | `2` | `3` | `20320` | `80` |
 
-The tester does not update PupScript. Copy any custom IP, port and timeout settings into the corresponding overrides. In PupScript, zero for a port or timeout keeps the protocol default. Follow the [wrapper installation instructions](https://github.com/buzzibaer/FanPlugin.Wrapper#installation) for registration and event mapping.
+The export includes the current IP, port and timeouts. It leaves your files untouched. In PupScript, zero for a port or timeout keeps the protocol default. Follow the [wrapper installation instructions](https://github.com/buzzibaer/FanPlugin.Wrapper#installation) for registration and event mapping.
 
 ## Building from source
 
