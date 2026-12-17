@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using System.Windows.Forms;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace FanPlugin.Test
 {
@@ -9,6 +11,8 @@ namespace FanPlugin.Test
         private FanPlugin.Wrapper.Fan fan;
         private FanPlugin.Wrapper.FanV3 fanV3;
         private FanPlugin.Wrapper.Fan20320 fan20320;
+        private FanPlugin.Wrapper.FanHttp fanHttp;
+        private readonly SemaphoreSlim fanHttpActions = new SemaphoreSlim(1, 1);
 
         public Form1()
         {
@@ -90,6 +94,44 @@ namespace FanPlugin.Test
                 AppendLog(fan20320.playVideoWithId(txt20320VideoId.Text));
             }
             catch (Exception ex) { AppendLog("Fan20320 operation failed: " + ex.Message); }
+        }
+
+        private async Task RunFanHttp(string action, Func<FanPlugin.Wrapper.FanHttp, string> operation)
+        {
+            int videoId = 0;
+            if (action == "Play video" &&
+                (!int.TryParse(txtFanHttpVideoId.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out videoId) || videoId < 0 || videoId > 99))
+            {
+                LogInputError("FanHttp Video ID must be an integer from 0 to 99.");
+                return;
+            }
+            await fanHttpActions.WaitAsync();
+            string endpoint = "http://" + txtFanHttpIp.Text.Trim() + ":" + txtFanHttpPort.Text.Trim();
+            try
+            {
+                if (!ApplySettings("FanHttp", txtFanHttpIp, txtFanHttpPort, txtFanHttpConnectTimeout, txtFanHttpSocketTimeout,
+                    (ip, port, connect, socket) =>
+                    {
+                        if (fanHttp == null) fanHttp = new FanPlugin.Wrapper.FanHttp();
+                        fanHttp.ServerIp = ip; fanHttp.ServerPort = port; fanHttp.ConnectTimeoutMs = connect; fanHttp.SocketTimeoutMs = socket;
+                    })) return;
+
+                endpoint = "http://" + txtFanHttpIp.Text.Trim() + ":" + txtFanHttpPort.Text.Trim();
+                AppendLog("FanHttp " + action + " started (" + endpoint + ").");
+                string result = await Task.Run(() => operation(fanHttp));
+                AppendLog("FanHttp " + action + " completed (" + endpoint + "): " + result);
+            }
+            catch (Exception ex) { AppendLog("FanHttp " + action + " failed (" + endpoint + "): " + ex.Message); }
+            finally { fanHttpActions.Release(); }
+        }
+
+        private async void buttonFanHttpFileList_Click(object sender, EventArgs e) { await RunFanHttp("Get file list", f => f.getFileListFromFan()); }
+        private async void buttonFanHttpStatus_Click(object sender, EventArgs e) { await RunFanHttp("Get playback status", f => f.getPlaybackStatus()); }
+        private async void buttonFanHttpPlay_Click(object sender, EventArgs e)
+        {
+            int id;
+            if (!int.TryParse(txtFanHttpVideoId.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out id)) id = -1;
+            await RunFanHttp("Play video", f => f.playVideoWithId(id.ToString("D6", CultureInfo.InvariantCulture)));
         }
     }
 }

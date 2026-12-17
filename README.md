@@ -1,23 +1,21 @@
 # FanPlugin.Test
 
-This is a standalone test programm for your 3 holo fan.
+# FanPlugin.Test
 
-You can use this without any Virtual Pinball Software integration just to test if everything works.
+FanPlugin.Test is a standalone Windows Forms utility for testing supported fan models without the full application integration.
 
-The fully integrated plugin is here >> https://github.com/buzzibaer/FanPlugin.Wrapper
+## Tabs
 
-Config of the Fan can be found here >> https://github.com/buzzibaer/FanPlugin.Wrapper#configuring-the-fan-to-static-ip
+The Fan V2, Fan V3, and Fan20320 tabs provide controls for their respective protocols. Each has editable server and timeout settings. Fan20320 plays `.bin` files already stored on the fan; for example, ID `5` selects `000005.bin`. It does not upload files.
 
-## Versions of the Fan
-There more than one version of the Fan out there.
-They seam to be very similar, but...:)
+The FanHttp tab provides:
 
-Just try out what kind of fan works for you.
-The tester has separate panels for Fan, FanV3, and Fan20320. Each panel has editable endpoint and timeout fields for that model.
+- Editable server IP (`192.168.4.1`), server port (`80`), connect timeout (`3000` ms), and socket timeout (`3000` ms).
+- Get File List and Get Playback Status actions.
+- Play Video for IDs from `0` to `99`; ID `5` is sent as `000005`.
 
-Controls differ by protocol, so Fan20320 only exposes playback. It plays `.bin` files that are already stored on the fan, selected by ID: for example, ID `5` plays `000005.bin`. The tester obtains the file list automatically when it first connects and caches it for that TCP session; changing endpoint or timeout settings resets the connection, and the next playback reconnects and fetches the list again. The tester does not upload files. Fan20320 has not been physically verified.
+Actions run off the UI thread and are serialized. Results and errors appear in the log with the model and endpoint. The log does not include credentials or other sensitive settings.
 
-## Selecting a video file
-![explain pic](https://github.com/buzzibaer/FanPlugin.Test/blob/main/doc/2023-11-25%2015_56_23-Fan%20Test%20App.png)
+## Hardware status
 
-Type in a video file ID and push the Button <Set Video on Fan>
+These controls have not been verified against physical fan hardware. Confirm the model, network address, and protocol before use.

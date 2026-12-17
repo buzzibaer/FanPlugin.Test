@@ -16,6 +16,7 @@ namespace FanPlugin.Test
             this.tabV2 = new System.Windows.Forms.TabPage("Fan V2");
             this.tabV3 = new System.Windows.Forms.TabPage("Fan V3");
             this.tab20320 = new System.Windows.Forms.TabPage("Fan20320");
+            this.tabFanHttp = new System.Windows.Forms.TabPage("FanHttp");
             this.tbLog = new System.Windows.Forms.TextBox();
             this.labelLog = new System.Windows.Forms.Label();
             this.textBox1 = new System.Windows.Forms.TextBox();
@@ -33,15 +34,22 @@ namespace FanPlugin.Test
             this.txt20320Port = NewSetting("txt20320Port", "20320");
             this.txt20320ConnectTimeout = NewSetting("txt20320ConnectTimeout", "3000");
             this.txt20320SocketTimeout = NewSetting("txt20320SocketTimeout", "3000");
+            this.txtFanHttpIp = NewSetting("txtFanHttpIp", "192.168.4.1");
+            this.txtFanHttpPort = NewSetting("txtFanHttpPort", "80");
+            this.txtFanHttpConnectTimeout = NewSetting("txtFanHttpConnectTimeout", "3000");
+            this.txtFanHttpSocketTimeout = NewSetting("txtFanHttpSocketTimeout", "3000");
+            this.txtFanHttpVideoId = NewSetting("txtFanHttpVideoId", "5");
 
             this.tabs.Dock = System.Windows.Forms.DockStyle.Top;
             this.tabs.Height = 285;
             this.tabs.Controls.Add(this.tabV2);
             this.tabs.Controls.Add(this.tabV3);
             this.tabs.Controls.Add(this.tab20320);
+            this.tabs.Controls.Add(this.tabFanHttp);
             this.tabV2.Controls.Add(CreateSettingsPanel("Fan V2 settings", txtV2Ip, txtV2Port, txtV2ConnectTimeout, txtV2SocketTimeout));
             this.tabV3.Controls.Add(CreateSettingsPanel("Fan V3 settings", txtV3Ip, txtV3Port, txtV3ConnectTimeout, txtV3SocketTimeout));
             this.tab20320.Controls.Add(CreateSettingsPanel("Fan20320 settings", txt20320Ip, txt20320Port, txt20320ConnectTimeout, txt20320SocketTimeout));
+            this.tabFanHttp.Controls.Add(CreateFanHttpSettingsPanel());
 
             AddButton(this.tabV2, "Set Video on Fan", 15, 105, this.button1_Click);
             AddLabel(this.tabV2, "Video ID", 15, 80);
@@ -74,6 +82,13 @@ namespace FanPlugin.Test
             note.Text = "File list is obtained automatically. ID 5 resolves to 000005.bin.";
             this.tab20320.Controls.Add(note);
 
+            AddLabel(this.tabFanHttp, "Video ID (0–99)", 15, 80);
+            this.txtFanHttpVideoId.Location = new System.Drawing.Point(115, 77);
+            this.tabFanHttp.Controls.Add(this.txtFanHttpVideoId);
+            AddButton(this.tabFanHttp, "Get File List", 15, 115, this.buttonFanHttpFileList_Click);
+            AddButton(this.tabFanHttp, "Get Playback Status", 175, 115, this.buttonFanHttpStatus_Click);
+            AddButton(this.tabFanHttp, "Play Video", 335, 115, this.buttonFanHttpPlay_Click);
+
             this.labelLog.AutoSize = true; this.labelLog.Location = new System.Drawing.Point(12, 298); this.labelLog.Text = "Log output";
             this.tbLog.Location = new System.Drawing.Point(15, 318); this.tbLog.Multiline = true; this.tbLog.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.tbLog.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
@@ -83,6 +98,17 @@ namespace FanPlugin.Test
             this.MinimumSize = new System.Drawing.Size(600, 450);
             this.Name = "Form1"; this.Text = "Fan Test App";
             this.ResumeLayout(false); this.PerformLayout();
+        }
+
+        private System.Windows.Forms.Panel CreateFanHttpSettingsPanel()
+        {
+            var panel = new System.Windows.Forms.Panel(); panel.Location = new System.Drawing.Point(5, 5); panel.Size = new System.Drawing.Size(560, 65);
+            var group = new System.Windows.Forms.GroupBox(); group.Text = "FanHttp settings"; group.Dock = System.Windows.Forms.DockStyle.Fill; panel.Controls.Add(group);
+            AddConfig(group, "Server IP", txtFanHttpIp, 12);
+            AddConfig(group, "Server Port", txtFanHttpPort, 150);
+            AddConfig(group, "Connect Timeout ms", txtFanHttpConnectTimeout, 288);
+            AddConfig(group, "Socket Timeout ms", txtFanHttpSocketTimeout, 425);
+            return panel;
         }
 
         private System.Windows.Forms.TextBox NewSetting(string name, string value)
@@ -120,11 +146,12 @@ namespace FanPlugin.Test
         private void radioActionV3Loop(object sender, System.EventArgs e) { RunV3(f => f.selectLoopVideoPlaybackMode()); }
 
         private System.Windows.Forms.TabControl tabs;
-        private System.Windows.Forms.TabPage tabV2, tabV3, tab20320;
+        private System.Windows.Forms.TabPage tabV2, tabV3, tab20320, tabFanHttp;
         private System.Windows.Forms.TextBox tbLog, textBox1, textBox3, txt20320VideoId;
         private System.Windows.Forms.Label labelLog;
         private System.Windows.Forms.TextBox txtV2Ip, txtV2Port, txtV2ConnectTimeout, txtV2SocketTimeout;
         private System.Windows.Forms.TextBox txtV3Ip, txtV3Port, txtV3ConnectTimeout, txtV3SocketTimeout;
         private System.Windows.Forms.TextBox txt20320Ip, txt20320Port, txt20320ConnectTimeout, txt20320SocketTimeout;
+        private System.Windows.Forms.TextBox txtFanHttpIp, txtFanHttpPort, txtFanHttpConnectTimeout, txtFanHttpSocketTimeout, txtFanHttpVideoId;
     }
 }
