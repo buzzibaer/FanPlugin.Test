@@ -19,7 +19,7 @@ You need Windows with .NET Framework 4.7.2 or later, a Wi-Fi adapter and a video
 4. Choose a clip different from the one playing. Enter its **Video ID** and click **Set Video on Fan** or **Play Video**.
 5. **Watch the fan.** If the expected clip appears, use **Copy PupScript Configuration** to [configure your cabinet](#virtual-pinball-integration). If it doesn't, check **Log output** and the [troubleshooting guide](#troubleshooting).
 
-![FanPlugin.Test 1.5.0 with FanHttp selected, video ID 5 and the shared log below the controls](docmedia/fan-http.png)
+![FanPlugin.Test 1.6.0 with the FanHttp file picker and playback controls](docmedia/fan-http.png)
 
 ## Choosing a tab
 
@@ -83,7 +83,7 @@ If `000005.bin` is on the card, enter `5` and click **Play Video**. The tester f
 
 **FanHttp** (pictured above): Click **Get File List**, then **Get Playback Status**. If the list includes `000005.bin`, enter `5` and click **Play Video** to request that file by name. The controls are disabled while a request runs. Click **Get Playback Status** again for a fresh reading.
 
-In builds from the current source, **Get File List** also fills the **File from SD card** dropdown. Choose a file such as `05anglerfish.bin` and click **Play Selected File** to use its exact name without renaming it. **Play Video** still uses the six-digit ID convention, as PupScript does. Both actions check that the requested file is listed on the fan before sending a playback command.
+Starting with Tester 1.6.0, **Get File List** also fills the **File from SD card** dropdown. Choose a file such as `05anglerfish.bin` and click **Play Selected File** to use its exact name without renaming it. **Play Video** still uses the six-digit ID convention, as PupScript does. Both actions check that the requested file is listed on the fan before sending a playback command.
 
 ## Network settings
 
