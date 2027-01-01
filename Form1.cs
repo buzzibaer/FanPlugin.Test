@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 namespace FanPlugin.Test
@@ -24,6 +25,8 @@ namespace FanPlugin.Test
             store = new SettingsStore(settingsPath);
             settings = store.Load();
             InitializeComponent();
+            txtFanHttpIp.TextChanged += (sender, args) => ClearFanHttpFiles();
+            txtFanHttpPort.TextChanged += (sender, args) => ClearFanHttpFiles();
             for (int i = 0; i < 4; i++) LoadTab(i);
             tabs.SelectedIndex = settings.SelectedTab;
             FormClosing += (sender, args) =>
@@ -138,7 +141,7 @@ namespace FanPlugin.Test
             tbLog.ScrollToCaret();
         }
 
-        private async void Run(int index, string action, Func<object, string> operation, bool playback = false)
+        private async void Run(int index, string action, Func<object, string> operation, bool playback = false, Action<string> onResult = null)
         {
             if (IsDisposed || Disposing || closing || tabPages[index].Enabled == false) return;
 
@@ -167,8 +170,11 @@ namespace FanPlugin.Test
                     return operation(devices[index]);
                 });
                 if (!IsDisposed && !Disposing)
+                {
                     AppendLog(DateTime.Now.ToString("o") + " | " + tabName + " | " + endpoint + " | " + action +
                         " | Result: " + result + " | " + timer.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms");
+                    onResult?.Invoke(result);
+                }
             }
             catch (Exception ex)
             {
@@ -289,7 +295,26 @@ namespace FanPlugin.Test
 
         private void buttonFanHttpFileList_Click(object sender, EventArgs e)
         {
-            Run(3, "Get file list", f => ((FanPlugin.Wrapper.FanHttp)f).getFileListFromFan());
+            Run(3, "Get file list", f => ((FanPlugin.Wrapper.FanHttp)f).getFileListFromFan(), onResult: result =>
+            {
+                ClearFanHttpFiles();
+                if (!result.StartsWith("[", StringComparison.Ordinal)) return;
+                fanHttpFiles.Items.AddRange(new JavaScriptSerializer().Deserialize<string[]>(result));
+                if (fanHttpFiles.Items.Count > 0) fanHttpFiles.SelectedIndex = 0;
+            });
+        }
+
+        private void ClearFanHttpFiles()
+        {
+            fanHttpFiles.SelectedIndex = -1;
+            fanHttpFiles.Items.Clear();
+        }
+
+        private void buttonFanHttpPlaySelected_Click(object sender, EventArgs e)
+        {
+            string filename = fanHttpFiles.SelectedItem as string;
+            if (filename == null) return;
+            Run(3, "Play file " + filename, f => ((FanPlugin.Wrapper.FanHttp)f).playVideoWithName(filename));
         }
 
         private void buttonFanHttpStatus_Click(object sender, EventArgs e)

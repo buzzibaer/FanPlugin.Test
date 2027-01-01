@@ -35,7 +35,7 @@ Each tab speaks a different protocol. Fan V2 and Fan V3 even share the same port
 | Play last / old video | Yes | Yes | — | — |
 | Power on / off | — | Yes | — | — |
 
-**Hardware status:** Fan V2 is the original implementation. Fan V3, Fan20320 and FanHttp have not been verified on physical hardware. If you have a Missyou MS4, try **FanHttp** first and share your results in [Wrapper issue #2](https://github.com/buzzibaer/FanPlugin.Wrapper/issues/2).
+**Hardware status:** A Missyou MS4 owner [confirmed](https://github.com/buzzibaer/FanPlugin.Wrapper/issues/2#issuecomment-8266364134) that Tester 1.4.0 could list files, read status and switch videos using **FanHttp** at `192.168.4.1:80` with six-digit `.bin` filenames. Fan V3 and Fan20320 have not been verified on physical hardware.
 
 ```mermaid
 flowchart TD
@@ -82,6 +82,8 @@ If `000005.bin` is on the card, enter `5` and click **Play Video**. The tester f
 </details>
 
 **FanHttp** (pictured above): Click **Get File List**, then **Get Playback Status**. If the list includes `000005.bin`, enter `5` and click **Play Video** to request that file by name. The controls are disabled while a request runs. Click **Get Playback Status** again for a fresh reading.
+
+In builds from the current source, **Get File List** also fills the **File from SD card** dropdown. Choose a file such as `05anglerfish.bin` and click **Play Selected File** to use its exact name without renaming it. **Play Video** still uses the six-digit ID convention, as PupScript does. Both actions check that the requested file is listed on the fan before sending a playback command.
 
 ## Network settings
 

@@ -88,6 +88,17 @@ namespace FanPlugin.Test
             AddButton(this.tabFanHttp, "Get File List", 15, 115, this.buttonFanHttpFileList_Click);
             AddButton(this.tabFanHttp, "Get Playback Status", 175, 115, this.buttonFanHttpStatus_Click);
             AddButton(this.tabFanHttp, "Play Video", 335, 115, this.buttonFanHttpPlay_Click);
+            AddLabel(this.tabFanHttp, "File from SD card", 15, 155);
+            this.fanHttpFiles = new System.Windows.Forms.ComboBox
+            {
+                Location = new System.Drawing.Point(15, 178),
+                Width = 305,
+                DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+            };
+            this.tabFanHttp.Controls.Add(this.fanHttpFiles);
+            var playSelectedFile = AddButton(this.tabFanHttp, "Play Selected File", 335, 176, this.buttonFanHttpPlaySelected_Click);
+            playSelectedFile.Enabled = false;
+            this.fanHttpFiles.SelectedIndexChanged += (sender, args) => playSelectedFile.Enabled = this.fanHttpFiles.SelectedIndex >= 0;
 
             this.buttonCopyConfig.Text = "Copy PupScript Configuration"; this.buttonCopyConfig.Location = new System.Drawing.Point(12, 292); this.buttonCopyConfig.Size = new System.Drawing.Size(205, 25); this.buttonCopyConfig.Click += this.buttonCopyConfig_Click;
             this.buttonResetDefaults.Text = "Reset Defaults"; this.buttonResetDefaults.Location = new System.Drawing.Point(225, 292); this.buttonResetDefaults.Size = new System.Drawing.Size(115, 25); this.buttonResetDefaults.Click += this.buttonResetDefaults_Click;
@@ -132,12 +143,14 @@ namespace FanPlugin.Test
             var label = new System.Windows.Forms.Label(); label.AutoSize = true; label.Location = new System.Drawing.Point(x, y); label.Text = text; parent.Controls.Add(label);
         }
 
-        private void AddButton(System.Windows.Forms.Control parent, string text, int x, int y, System.EventHandler handler)
+        private System.Windows.Forms.Button AddButton(System.Windows.Forms.Control parent, string text, int x, int y, System.EventHandler handler)
         {
             var button = new System.Windows.Forms.Button(); button.Text = text; button.Location = new System.Drawing.Point(x, y); button.Size = new System.Drawing.Size(150, 25); button.Click += handler; parent.Controls.Add(button);
+            return button;
         }
 
         private System.Windows.Forms.TabControl tabs;
+        private System.Windows.Forms.ComboBox fanHttpFiles;
         private System.Windows.Forms.TabPage tabV2, tabV3, tab20320, tabFanHttp;
         private System.Windows.Forms.TextBox tbLog, textBox1, textBox3, txt20320VideoId;
         private System.Windows.Forms.Label labelLog;
